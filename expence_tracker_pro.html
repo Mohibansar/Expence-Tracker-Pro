@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expence-Tracker-Pro — Smart Financial & Accounting Suite</title>
+
+  <!-- Google Fonts: Inter (Stripe-style clean sans-serif) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            navy: '#0a2540',
+            electric: '#0066ff',
+            indigoBrand: '#4f46e5',
+            cyanBrand: '#06b6d4',
+          },
+          boxShadow: {
+            stripe: '0 13px 27px -5px rgba(50, 50, 93, 0.12), 0 8px 16px -8px rgba(0, 0, 0, 0.14)',
+            soft: '0 4px 16px -2px rgba(10, 37, 64, 0.06), 0 2px 6px -1px rgba(10, 37, 64, 0.04)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- jsPDF & jsPDF-AutoTable CDN for PDF Exports -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- SheetJS (xlsx) CDN for Excel Exports -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    /* Custom Stripe-inspired diagonal hero backdrop */
+    .stripe-hero-bg {
+      background: linear-gradient(125deg, #0a2540 0%, #0f4c81 28%, #0066ff 62%, #06b6d4 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .stripe-hero-bg::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background:
+        radial-gradient(circle at 20% 30%, rgba(56, 189, 248, 0.45), transparent 45%),
+        radial-gradient(circle at 80% 20%, rgba(99, 102, 241, 0.5), transparent 45%),
+        radial-gradient(circle at 60% 80%, rgba(14, 165, 233, 0.35), transparent 50%);
+      filter: blur(40px);
+      pointer-events: none;
+    }
+    .stripe-hero-slash {
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      right: 0;
+      height: 76px;
+      clip-path: polygon(0 68%, 100% 0, 100% 100%, 0% 100%);
+      pointer-events: none;
+    }
+    /* Smooth transitions */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.55); }
+    .nav-tab.active {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+    }
+    .toast-enter {
+      animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-[#f6f9fc] text-[#0a2540] dark:bg-[#0b1120] dark:text-slate-100 min-h-screen flex flex-col">
+
+  <!-- ================= TOP HERO & NAVIGATION (Stripe-Inspired) ================= -->
+  <header class="stripe-hero-bg text-white pb-20 md:pb-24">
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5">
+
+      <!-- Top Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-white/15">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white/95 shadow-lg flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-[#0066ff]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-none">
+              Expence-Tracker-<span class="text-cyan-200">Pro</span>
+            </h1>
+            <p id="headerCompanyBadge" class="text-xs text-blue-100/90 mt-1 font-medium">Hijab-ul-Hareem</p>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs (Desktop) -->
+        <nav class="hidden lg:flex items-center gap-1 bg-white/10 backdrop-blur-md p-1 rounded-xl border border-white/15" aria-label="Primary Navigation">
+          <button data-tab="dashboard" class="nav-tab active px-3.5 py-2 rounded-lg text-sm font-medium text-blue-50 hover:text-white transition">Dashboard</button>
+          <button data-tab="transactions" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-medium text-blue-50 hover:text-white transition">Transactions</button>
+          <button data-tab="analytics" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-medium text-blue-50 hover:text-white transition">Analytics</button>
+          <button data-tab="export" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-medium text-blue-50 hover:text-white transition">Export Center</button>
+          <button data-tab="settings" class="nav-tab px-3.5 py-2 rounded-lg text-sm font-medium text-blue-50 hover:text-white transition">Settings</button>
+        </nav>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button id="themeToggleBtn" title="Toggle Dark / Light Mode" class="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 backdrop-blur-sm transition">
+            <!-- Sun Icon (shown in dark mode) -->
+            <svg id="sunIcon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+            <!-- Moon Icon (shown in light mode) -->
+            <svg id="moonIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            </svg>
+          </button>
+          <button onclick="openEntryModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-[#0a2540] font-semibold text-sm shadow-lg hover:bg-blue-50 active:scale-[0.98] transition">
+            <svg class="w-4 h-4 text-[#0066ff]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+            <span>Add Entry</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Navigation Tabs -->
+      <nav class="lg:hidden flex items-center gap-1.5 overflow-x-auto py-3 no-scrollbar">
+        <button data-tab="dashboard" class="nav-tab active shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 text-white">Dashboard</button>
+        <button data-tab="transactions" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 text-blue-50">Transactions</button>
+        <button data-tab="analytics" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 text-blue-50">Analytics</button>
+        <button data-tab="export" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 text-blue-50">Export Center</button>
+        <button data-tab="settings" class="nav-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 text-blue-50">Settings</button>
+      </nav>
+
+      <!-- Hero Title Area -->
+      <div class="pt-7 md:pt-9 pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-xs font-semibold text-cyan-100 mb-3">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span>
+            Live Financial Ledger &amp; Multi-Format Reports
+          </span>
+          <h2 id="heroCompanyName" class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white">
+            Hijab-ul-Hareem
+          </h2>
+          <p class="text-blue-100/90 text-sm sm:text-base mt-2 max-w-2xl">
+            Manage Credit (Income) &amp; Debit (Expenses), analyze spending trends in real time, and export branded PDF &amp; Excel statements with one click.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="exportPDF()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs sm:text-sm font-semibold backdrop-blur-sm transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
+            PDF
+          </button>
+          <button onclick="exportExcel()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/90 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-md transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+            Excel
+          </button>
+        </div>
+      </div>
+
+    </div>
+    <!-- Diagonal Cutaway Matching Reference Image -->
+    <div class="stripe-hero-slash bg-[#f6f9fc] dark:bg-[#0b1120]"></div>
+  </header>
+
+  <!-- ================= MAIN CONTENT CONTAINER ================= -->
+  <main class="relative z-20 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 -mt-14 md:-mt-16 pb-14 flex-1">
+
+    <!-- GLOBAL SMART FILTER BAR -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl shadow-stripe border border-slate-200/70 dark:border-slate-800 p-4 mb-6">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <!-- Quick Time Period Pills -->
+        <div class="flex flex-wrap items-center gap-1.5" id="periodFilters">
+          <button data-period="all" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0066ff] text-white transition">All Time</button>
+          <button data-period="today" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Today</button>
+          <button data-period="week" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">This Week</button>
+          <button data-period="month" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">This Month</button>
+          <button data-period="year" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">This Year</button>
+          <button data-period="custom" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Custom Range</button>
+        </div>
+
+        <!-- Secondary Filters -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="customDateWrap" class="hidden items-center gap-1.5">
+            <input type="date" id="filterFromDate" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0066ff]" />
+            <span class="text-xs text-slate-400">to</span>
+            <input type="date" id="filterToDate" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0066ff]" />
+          </div>
+
+          <select id="filterType" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0066ff]">
+            <option value="all">All Types (Credit + Debit)</option>
+            <option value="credit">Credit Only (Income)</option>
+            <option value="debit">Debit Only (Expense)</option>
+          </select>
+
+          <select id="filterCategory" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0066ff] max-w-[165px]">
+            <option value="all">All Categories</option>
+          </select>
+
+          <select id="filterMethod" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0066ff]">
+            <option value="all">All Methods</option>
+            <option value="Cash">Cash</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="JazzCash">JazzCash</option>
+            <option value="EasyPaisa">EasyPaisa</option>
+            <option value="Card">Card</option>
+            <option value="Cheque">Cheque</option>
+          </select>
+
+          <input type="text" id="filterSearch" placeholder="Search title or notes..." class="px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 w-full sm:w-44 focus:outline-none focus:ring-2 focus:ring-[#0066ff]" />
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI SUMMARY CARDS (Always Visible on Dashboard, Analytics, Transactions) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <!-- Total Credit -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-soft border border-slate-200/70 dark:border-slate-800 hover:-translate-y-0.5 transition">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Credit (In)</span>
+          <span class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m7 7 10 10M17 7v10H7"/></svg>
+          </span>
+        </div>
+        <p id="kpiCredit" class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">PKR 0</p>
+        <p id="kpiCreditCount" class="text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-1">0 entries</p>
+      </div>
+
+      <!-- Total Debit -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-soft border border-slate-200/70 dark:border-slate-800 hover:-translate-y-0.5 transition">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Debit (Out)</span>
+          <span class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M7 7h10v10"/></svg>
+          </span>
+        </div>
+        <p id="kpiDebit" class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">PKR 0</p>
+        <p id="kpiDebitCount" class="text-xs text-rose-600 dark:text-rose-400 font-medium mt-1">0 entries</p>
+      </div>
+
+      <!-- Net Balance -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-soft border border-slate-200/70 dark:border-slate-800 hover:-translate-y-0.5 transition">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Net Balance</span>
+          <span class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-[#0066ff] dark:text-blue-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+          </span>
+        </div>
+        <p id="kpiBalance" class="text-2xl font-extrabold tracking-tight text-[#0066ff] dark:text-cyan-400">PKR 0</p>
+        <p id="kpiStatusLabel" class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1">Surplus cash flow</p>
+      </div>
+
+      <!-- Savings Rate -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-soft border border-slate-200/70 dark:border-slate-800 hover:-translate-y-0.5 transition">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Savings Margin</span>
+          <span class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          </span>
+        </div>
+        <p id="kpiMargin" class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">0%</p>
+        <p id="kpiPeriodBadge" class="text-xs text-indigo-600 dark:text-indigo-400 font-medium mt-1">Period: All Time</p>
+      </div>
+    </section>
+
+    <!-- ================= TAB 1: DASHBOARD ================= -->
+    <div id="tab-dashboard" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Cash Flow Trend Chart -->
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-soft border border-slate-200/70 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Cash Flow Trend</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Credit (Income) vs. Debit (Expense) overview</p>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-500/15 text-[#0066ff] dark:text-blue-400">Live</span>
+          </div>
+          <div class="h-64 sm:h-72 relative">
+            <canvas id="dashTrendChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Smart Insights Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-soft border border-slate-200/70 dark:border-slate-800 flex flex-col">
+          <div class="flex items-center gap-2 mb-4">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-[#0066ff] to-cyan-400 text-white flex items-center justify-center">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83"/></svg>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Smart Analysis</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Automated insights from filtered data</p>
+            </div>
+          </div>
+          <div id="insightsContainer" class="space-y-3 flex-1"></div>
+        </div>
+      </div>
+
+      <!-- Recent Transactions Preview -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-soft border border-slate-200/70 dark:border-slate-800 overflow-hidden">
+        <div class="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Recent Transactions</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Latest 6 Credit &amp; Debit records matching your filter</p>
+          </div>
+          <button onclick="switchTab('transactions')" class="text-xs font-semibold text-[#0066ff] hover:underline">View All &rarr;</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-500 dark:text-slate-400">
+              <tr>
+                <th class="px-5 py-3 font-semibold">Date</th>
+                <th class="px-5 py-3 font-semibold">Title &amp; Notes</th>
+                <th class="px-5 py-3 font-semibold">Category</th>
+                <th class="px-5 py-3 font-semibold">Method</th>
+                <th class="px-5 py-3 font-semibold">Type</th>
+                <th class="px-5 py-3 font-semibold text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="recentTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= TAB 2: TRANSACTIONS ================= -->
+    <div id="tab-transactions" class="tab-panel hidden">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-soft border border-slate-200/70 dark:border-slate-800 overflow-hidden">
+        <div class="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">All Credit &amp; Debit Transactions</h3>
+            <p id="txCountLabel" class="text-xs text-slate-500 dark:text-slate-400">0 records found</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openEntryModal('credit')" class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-100 transition">+ Add Credit</button>
+            <button onclick="openEntryModal('debit')" class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 text-xs font-semibold hover:bg-rose-100 transition">+ Add Debit</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-500 dark:text-slate-400">
+              <tr>
+                <th class="px-5 py-3 font-semibold">Date</th>
+                <th class="px-5 py-3 font-semibold">Title &amp; Notes</th>
+                <th class="px-5 py-3 font-semibold">Category</th>
+                <th class="px-5 py-3 font-semibold">Method</th>
+                <th class="px-5 py-3 font-semibold">Type</th>
+                <th class="px-5 py-3 font-semibold text-right">Amount</th>
+                <th class="px-5 py-3 font-semibold text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="fullTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= TAB 3: ANALYTICS ================= -->
+    <div id="tab-analytics" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Expense Breakdown Doughnut -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-soft border border-slate-200/70 dark:border-slate-800">
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Debit (Expense) by Category</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Where money is going most</p>
+          <div class="h-72 relative flex items-center justify-center">
+            <canvas id="expenseDoughnutChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Income Breakdown Bar -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-soft border border-slate-200/70 dark:border-slate-800">
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Credit (Income) by Source</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Top revenue &amp; inflow channels</p>
+          <div class="h-72 relative">
+            <canvas id="incomeBarChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full Smart Breakdown Grid -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-soft border border-slate-200/70 dark:border-slate-800">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white mb-4">Payment Method Summary</h3>
+        <div id="methodBreakdownGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+      </div>
+    </div>
+
+    <!-- ================= TAB 4: EXPORT CENTER ================= -->
+    <div id="tab-export" class="tab-panel hidden space-y-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-soft border border-slate-200/70 dark:border-slate-800">
+        <div class="max-w-2xl mb-6">
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white">Professional Multi-Format Export Center</h3>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Every exported report automatically pulls your <strong class="text-slate-700 dark:text-slate-200">Company Name, Address, Phone, Email &amp; Tax ID</strong> from Settings and appends the footer: <span class="text-[#0066ff] font-semibold">"Designed &amp; Generated by Expence-Tracker-Pro"</span>.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- PDF -->
+          <div class="rounded-2xl p-5 border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 flex flex-col justify-between">
+            <div>
+              <div class="w-11 h-11 rounded-xl bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center mb-3">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              </div>
+              <h4 class="font-bold text-slate-900 dark:text-white">PDF Statement</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Branded print-ready report with Credit/Debit summary &amp; styled table.</p>
+            </div>
+            <button onclick="exportPDF()" class="mt-4 w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition">Download PDF</button>
+          </div>
+
+          <!-- Excel -->
+          <div class="rounded-2xl p-5 border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 flex flex-col justify-between">
+            <div>
+              <div class="w-11 h-11 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+              </div>
+              <h4 class="font-bold text-slate-900 dark:text-white">Excel Workbook (.xlsx)</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Includes Company Header, Summary Sheet &amp; complete Transactions table.</p>
+            </div>
+            <button onclick="exportExcel()" class="mt-4 w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">Download Excel</button>
+          </div>
+
+          <!-- CSV -->
+          <div class="rounded-2xl p-5 border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 flex flex-col justify-between">
+            <div>
+              <div class="w-11 h-11 rounded-xl bg-blue-100 dark:bg-blue-500/20 text-[#0066ff] dark:text-blue-400 flex items-center justify-center mb-3">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              </div>
+              <h4 class="font-bold text-slate-900 dark:text-white">CSV Data Sheet</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Universal format compatible with Google Sheets, QuickBooks &amp; Tally.</p>
+            </div>
+            <button onclick="exportCSV()" class="mt-4 w-full py-2.5 rounded-xl bg-[#0066ff] hover:bg-blue-700 text-white text-sm font-semibold transition">Download CSV</button>
+          </div>
+
+          <!-- Multi-Format Package -->
+          <div class="rounded-2xl p-5 border border-indigo-200 dark:border-indigo-500/40 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-indigo-950/50 dark:to-slate-800 flex flex-col justify-between">
+            <div>
+              <div class="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center mb-3 shadow-md">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </div>
+              <h4 class="font-bold text-slate-900 dark:text-white">Multi-Format Pack</h4>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">One-click bundle exporting both <strong>PDF + Excel (.xlsx)</strong> simultaneously.</p>
+            </div>
+            <button onclick="exportMulti()" class="mt-4 w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-md transition">Export PDF + Excel</button>
+          </div>
+        </div>
+
+        <!-- Secondary JSON Backup -->
+        <div class="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xs text-slate-500 dark:text-slate-400">Need a raw backup for developers or migration?</p>
+          <button onclick="exportJSON()" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition">Download JSON Backup</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= TAB 5: SETTINGS & COMPANY ================= -->
+    <div id="tab-settings" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Company Profile Form -->
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-soft border border-slate-200/70 dark:border-slate-800">
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1">Company Details</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">These details appear in your app header and on every exported PDF &amp; Excel statement.</p>
+          <form id="companyForm" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Company Name</label>
+              <input type="text" id="compName" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#0066ff]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Owner / Contact Person</label>
+              <input type="text" id="compOwner" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#0066ff]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Phone Number</label>
+              <input type="text" id="compPhone" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#0066ff]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Email Address</label>
+              <input type="email" id="compEmail" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#0066ff]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Tax ID / NTN</label>
+              <input type="text" id="compTax" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#0066ff]" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Business Address</label>
+              <input type="text" id="compAddress" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#0066ff]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Currency Symbol</label>
+              <select id="compCurrency" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#0066ff]">
+                <option value="PKR">PKR (Pakistani Rupee)</option>
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="GBP">GBP (£)</option>
+                <option value="AED">AED (Dirham)</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-[#0066ff] hover:bg-blue-700 text-white text-sm font-semibold shadow-md transition">Save Company Details</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Appearance & Custom Categories -->
+        <div class="space-y-6">
+          <!-- Appearance -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-soft border border-slate-200/70 dark:border-slate-800">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2">Appearance</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Switch between crisp Light Mode and sleek Navy Dark Mode.</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="setTheme('light')" class="py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition">☀️ Light Mode</button>
+              <button onclick="setTheme('dark')" class="py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition">🌙 Dark Mode</button>
+            </div>
+          </div>
+
+          <!-- Add Custom Category -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-soft border border-slate-200/70 dark:border-slate-800">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2">Add Custom Category</h3>
+            <form id="customCatForm" class="space-y-3">
+              <select id="newCatType" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium">
+                <option value="debit">Debit (Expense) Category</option>
+                <option value="credit">Credit (Income) Category</option>
+              </select>
+              <input type="text" id="newCatName" placeholder="e.g., Courier Charges" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-[#0066ff]" />
+              <button type="submit" class="w-full py-2 rounded-xl bg-slate-900 dark:bg-[#0066ff] text-white text-xs font-semibold hover:opacity-90 transition">+ Add Category</button>
+            </form>
+          </div>
+
+          <!-- Data Management -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-soft border border-slate-200/70 dark:border-slate-800 space-y-2.5">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">Data Controls</h3>
+            <button onclick="resetSampleData()" class="w-full py-2 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-[#0066ff] dark:text-blue-400 text-xs font-semibold hover:bg-blue-100 transition">Restore Sample Data</button>
+            <button onclick="clearAllData()" class="w-full py-2 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-semibold hover:bg-rose-100 transition">Clear All Transactions</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="border-t border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 py-5 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
+    <p>
+      &copy; <span id="footerYear">2026</span> <strong id="footerCompany" class="text-slate-700 dark:text-slate-200">Hijab-ul-Hareem</strong> &bull;
+      Designed &amp; Generated by <span class="text-[#0066ff] font-semibold">Expence-Tracker-Pro</span>
+    </p>
+  </footer>
+
+  <!-- ================= ADD / EDIT ENTRY MODAL ================= -->
+  <div id="entryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+      <div class="px-6 py-4 bg-gradient-to-r from-[#0a2540] to-[#0066ff] text-white flex items-center justify-between">
+        <h3 class="text-base font-bold">Add Credit / Debit Entry</h3>
+        <button onclick="closeEntryModal()" class="p-1 rounded-lg hover:bg-white/20 transition">&times;</button>
+      </div>
+      <form id="entryForm" class="p-6 space-y-4">
+        <!-- Type Switch -->
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+          <button type="button" id="btnTypeCredit" onclick="setEntryType('credit')" class="py-2 rounded-lg text-xs font-bold transition bg-emerald-600 text-white shadow-sm">
+            + Credit (Money In)
+          </button>
+          <button type="button" id="btnTypeDebit" onclick="setEntryType('debit')" class="py-2 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-300">
+            - Debit (Expense)
+          </button>
+        </div>
+        <input type="hidden" id="entryType" value="credit" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Title / Description *</label>
+          <input type="text" id="entryTitle" required placeholder="e.g., Retail Sale Invoice #104" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#0066ff]" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Amount (<span id="modalCurrLabel">PKR</span>) *</label>
+            <input type="number" step="0.01" min="0.01" id="entryAmount" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#0066ff]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Date *</label>
+            <input type="date" id="entryDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#0066ff]" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Category *</label>
+            <select id="entryCategory" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#0066ff]"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Payment Method *</label>
+            <select id="entryMethod" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#0066ff]">
+              <option value="Cash">Cash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="JazzCash">JazzCash</option>
+              <option value="EasyPaisa">EasyPaisa</option>
+              <option value="Card">Card</option>
+              <option value="Cheque">Cheque</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Notes (Optional)</label>
+          <input type="text" id="entryNotes" placeholder="Reference #, client name, or details..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-[#0066ff]" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeEntryModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#0066ff] hover:bg-blue-700 text-white text-sm font-semibold shadow-md transition">Save Transaction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden toast-enter px-4 py-3 rounded-xl bg-[#0a2540] text-white text-sm font-medium shadow-xl border border-white/10"></div>
+
+  <!-- ================= APPLICATION JAVASCRIPT ================= -->
+  <script>
+    const STORAGE_KEYS = {
+      tx: 'etp_transactions_v1',
+      company: 'etp_company_v1',
+      cats: 'etp_categories_v1',
+      theme: 'etp_theme_v1'
+    };
+
+    const DEFAULT_CATEGORIES = {
+      credit: [
+        'Salary', 'Retail Sales', 'Wholesale Sales', 'Freelance / Design Income',
+        'Client Payment', 'Commission', 'Bonus', 'Investment Return',
+        'Refund', 'Rental Income', 'Cash Deposit', 'Other Income'
+      ],
+      debit: [
+        'Fuel & Transport', 'Food & Dining', 'Office Rent',
+        'Utilities (Electricity/Gas/Water)', 'Internet & Phone',
+        'Inventory / Stock Purchase', 'Salaries & Wages', 'Marketing & Ads',
+        'Software & Subscriptions', 'Maintenance & Repairs', 'Medical & Health',
+        'Education & Courses', 'Taxes & Legal', 'Personal & Family',
+        'Packaging & Shipping', 'Bank Charges', 'Other Expense'
+      ]
+    };
+
+    const DEFAULT_COMPANY = {
+      name: 'Hijab-ul-Hareem',
+      owner: 'Managing Director',
+      phone: '+92 300 1234567',
+      email: 'accounts@hijabulhareem.com',
+      address: 'Landhi Town, Karachi, Pakistan',
+      taxId: 'NTN-4455667-8',
+      currency: 'PKR'
+    };
+
+    function getSampleTransactions() {
+      const today = new Date();
+      const fmt = (daysAgo) => {
+        const d = new Date(today);
+        d.setDate(d.getDate() - daysAgo);
+        return d.toISOString().split('T')[0];
+      };
+      return [
+        { id: 1, type: 'credit', title: 'Wholesale Order #WH-204', amount: 85000, date: fmt(18), category: 'Wholesale Sales', method: 'Bank Transfer', notes: 'Bulk chiffon scarves batch' },
+        { id: 2, type: 'debit', title: 'Fabric & Stock Purchase', amount: 42000, date: fmt(16), category: 'Inventory / Stock Purchase', method: 'Bank Transfer', notes: 'Supplier settlement' },
+        { id: 3, type: 'credit', title: 'Retail Boutique Sales', amount: 28500, date: fmt(12), category: 'Retail Sales', method: 'Cash', notes: 'Weekend store sales' },
+        { id: 4, type: 'debit', title: 'Shop Electricity Bill', amount: 9400, date: fmt(10), category: 'Utilities (Electricity/Gas/Water)', method: 'JazzCash', notes: 'Monthly K-Electric bill' },
+        { id: 5, type: 'debit', title: 'Packaging Boxes & Flyers', amount: 6800, date: fmt(8), category: 'Packaging & Shipping', method: 'EasyPaisa', notes: 'Branded gift boxes' },
+        { id: 6, type: 'credit', title: 'Online Client Payment', amount: 19200, date: fmt(6), category: 'Client Payment', method: 'EasyPaisa', notes: 'COD remittance' },
+        { id: 7, type: 'debit', title: 'Instagram & Meta Ads', amount: 12000, date: fmt(4), category: 'Marketing & Ads', method: 'Card', notes: 'New collection campaign' },
+        { id: 8, type: 'debit', title: 'Fuel & Rider Delivery', amount: 3500, date: fmt(2), category: 'Fuel & Transport', method: 'Cash', notes: 'Local Karachi deliveries' },
+        { id: 9, type: 'credit', title: 'Weekend Pop-Up Sales', amount: 34000, date: fmt(1), category: 'Retail Sales', method: 'JazzCash', notes: 'Exhibition booth revenue' },
+        { id: 10, type: 'debit', title: 'Team Refreshments & Chai', amount: 1850, date: fmt(0), category: 'Food & Dining', method: 'Cash', notes: 'Daily staff expense' }
+      ];
+    }
+
+    let state = {
+      transactions: [],
+      company: { ...DEFAULT_COMPANY },
+      categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+      period: 'all',
+      charts: { trend: null, doughnut: null, incomeBar: null }
+    };
+
+    // ================= INITIALIZATION =================
+    function loadState() {
+      try {
+        const savedTx = localStorage.getItem(STORAGE_KEYS.tx);
+        state.transactions = savedTx ? JSON.parse(savedTx) : getSampleTransactions();
+
+        const savedComp = localStorage.getItem(STORAGE_KEYS.company);
+        state.company = savedComp ? { ...DEFAULT_COMPANY, ...JSON.parse(savedComp) } : { ...DEFAULT_COMPANY };
+
+        const savedCats = localStorage.getItem(STORAGE_KEYS.cats);
+        state.categories = savedCats ? JSON.parse(savedCats) : JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+
+        const savedTheme = localStorage.getItem(STORAGE_KEYS.theme) || 'light';
+        applyTheme(savedTheme);
+      } catch (e) {
+        state.transactions = getSampleTransactions();
+      }
+      saveState();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEYS.tx, JSON.stringify(state.transactions));
+      localStorage.setItem(STORAGE_KEYS.company, JSON.stringify(state.company));
+      localStorage.setItem(STORAGE_KEYS.cats, JSON.stringify(state.categories));
+    }
+
+    function formatMoney(num) {
+      const val = Number(num) || 0;
+      return `${state.company.currency} ${val.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    // ================= THEME =================
+    function applyTheme(mode) {
+      const html = document.documentElement;
+      const sun = document.getElementById('sunIcon');
+      const moon = document.getElementById('moonIcon');
+      if (mode === 'dark') {
+        html.classList.add('dark');
+        sun.classList.remove('hidden');
+        moon.classList.add('hidden');
+      } else {
+        html.classList.remove('dark');
+        sun.classList.add('hidden');
+        moon.classList.remove('hidden');
+      }
+      localStorage.setItem(STORAGE_KEYS.theme, mode);
+    }
+    function setTheme(mode) {
+      applyTheme(mode);
+      renderAll();
+      showToast(`Switched to ${mode === 'dark' ? 'Dark' : 'Light'} Mode`);
+    }
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      setTheme(isDark ? 'light' : 'dark');
+    });
+
+    // ================= TABS =================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      if (tabName === 'analytics' || tabName === 'dashboard') {
+        renderCharts(getFilteredTransactions());
+      }
+    }
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // ================= FILTERING =================
+    function getPeriodLabel() {
+      const map = {
+        all: 'All Time',
+        today: 'Today',
+        week: 'This Week',
+        month: 'This Month',
+        year: 'This Year',
+        custom: `Custom (${document.getElementById('filterFromDate').value || '...'} to ${document.getElementById('filterToDate').value || '...'})`
+      };
+      return map[state.period] || 'All Time';
+    }
+
+    function getFilteredTransactions() {
+      const type = document.getElementById('filterType').value;
+      const cat = document.getElementById('filterCategory').value;
+      const method = document.getElementById('filterMethod').value;
+      const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+      const from = document.getElementById('filterFromDate').value;
+      const to = document.getElementById('filterToDate').value;
+
+      const now = new Date();
+      const todayStr = now.toISOString().split('T')[0];
+
+      return state.transactions
+        .filter(tx => {
+          if (type !== 'all' && tx.type !== type) return false;
+          if (cat !== 'all' && tx.category !== cat) return false;
+          if (method !== 'all' && tx.method !== method) return false;
+          if (q && !(`${tx.title} ${tx.notes || ''} ${tx.category}`).toLowerCase().includes(q)) return false;
+
+          const txDate = new Date(tx.date + 'T00:00:00');
+          if (state.period === 'today' && tx.date !== todayStr) return false;
+          if (state.period === 'week') {
+            const diffDays = (now - txDate) / (1000 * 60 * 60 * 24);
+            if (diffDays < 0 || diffDays > 7) return false;
+          }
+          if (state.period === 'month') {
+            if (txDate.getMonth() !== now.getMonth() || txDate.getFullYear() !== now.getFullYear()) return false;
+          }
+          if (state.period === 'year') {
+            if (txDate.getFullYear() !== now.getFullYear()) return false;
+          }
+          if (state.period === 'custom') {
+            if (from && tx.date < from) return false;
+            if (to && tx.date > to) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+    }
+
+    document.querySelectorAll('.period-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.period = btn.dataset.period;
+        document.querySelectorAll('.period-btn').forEach(b => {
+          b.className = 'period-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition';
+        });
+        btn.className = 'period-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0066ff] text-white transition';
+        const wrap = document.getElementById('customDateWrap');
+        if (state.period === 'custom') {
+          wrap.classList.remove('hidden');
+          wrap.classList.add('flex');
+        } else {
+          wrap.classList.add('hidden');
+          wrap.classList.remove('flex');
+        }
+        renderAll();
+      });
+    });
+
+    ['filterType', 'filterCategory', 'filterMethod', 'filterFromDate', 'filterToDate'].forEach(id => {
+      document.getElementById(id).addEventListener('change', renderAll);
+    });
+    document.getElementById('filterSearch').addEventListener('input', renderAll);
+
+    // ================= RENDER UI =================
+    function populateCategoryDropdowns() {
+      const filterCat = document.getElementById('filterCategory');
+      const prev = filterCat.value;
+      const allCats = [...new Set([...state.categories.credit, ...state.categories.debit])];
+      filterCat.innerHTML = `<option value="all">All Categories</option>` +
+        allCats.map(c => `<option value="${c}">${c}</option>`).join('');
+      if (allCats.includes(prev)) filterCat.value = prev;
+      populateModalCategories();
+    }
+
+    function populateModalCategories() {
+      const type = document.getElementById('entryType').value;
+      const sel = document.getElementById('entryCategory');
+      sel.innerHTML = state.categories[type].map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function renderCompanyUI() {
+      document.getElementById('headerCompanyBadge').textContent = state.company.name;
+      document.getElementById('heroCompanyName').textContent = state.company.name;
+      document.getElementById('footerCompany').textContent = state.company.name;
+      document.getElementById('modalCurrLabel').textContent = state.company.currency;
+
+      document.getElementById('compName').value = state.company.name;
+      document.getElementById('compOwner').value = state.company.owner || '';
+      document.getElementById('compPhone').value = state.company.phone || '';
+      document.getElementById('compEmail').value = state.company.email || '';
+      document.getElementById('compTax').value = state.company.taxId || '';
+      document.getElementById('compAddress').value = state.company.address || '';
+      document.getElementById('compCurrency').value = state.company.currency || 'PKR';
+    }
+
+    function renderKPIs(data) {
+      let credit = 0, debit = 0, cCount = 0, dCount = 0;
+      data.forEach(t => {
+        if (t.type === 'credit') { credit += t.amount; cCount++; }
+        else { debit += t.amount; dCount++; }
+      });
+      const balance = credit - debit;
+      const margin = credit > 0 ? ((balance / credit) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('kpiCredit').textContent = formatMoney(credit);
+      document.getElementById('kpiCreditCount').textContent = `${cCount} credit entries`;
+      document.getElementById('kpiDebit').textContent = formatMoney(debit);
+      document.getElementById('kpiDebitCount').textContent = `${dCount} debit entries`;
+      document.getElementById('kpiBalance').textContent = formatMoney(balance);
+      document.getElementById('kpiBalance').className = `text-2xl font-extrabold tracking-tight ${balance >= 0 ? 'text-[#0066ff] dark:text-cyan-400' : 'text-rose-600 dark:text-rose-400'}`;
+      document.getElementById('kpiStatusLabel').textContent = balance >= 0 ? 'Positive Surplus Cash Flow' : 'Deficit Alert — Outflow > Inflow';
+      document.getElementById('kpiMargin').textContent = `${margin}%`;
+      document.getElementById('kpiPeriodBadge').textContent = `Period: ${getPeriodLabel()}`;
+    }
+
+    function renderInsights(data) {
+      const container = document.getElementById('insightsContainer');
+      const expMap = {}, incMap = {};
+      let credit = 0, debit = 0;
+      data.forEach(t => {
+        if (t.type === 'debit') { debit += t.amount; expMap[t.category] = (expMap[t.category] || 0) + t.amount; }
+        else { credit += t.amount; incMap[t.category] = (incMap[t.category] || 0) + t.amount; }
+      });
+      const topExp = Object.entries(expMap).sort((a, b) => b[1] - a[1])[0];
+      const topInc = Object.entries(incMap).sort((a, b) => b[1] - a[1])[0];
+      const ratio = debit > 0 ? (credit / debit).toFixed(2) : (credit > 0 ? '∞' : '0.00');
+      const uniqueDays = new Set(data.map(d => d.date)).size || 1;
+      const avgDailyExp = debit / uniqueDays;
+
+      container.innerHTML = `
+        <div class="p-3.5 rounded-xl bg-rose-50/80 dark:bg-rose-500/10 border border-rose-100 dark:border-rose-500/20">
+          <p class="text-[11px] font-semibold uppercase text-rose-600 dark:text-rose-400">Top Expense Category</p>
+          <p class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">${topExp ? topExp[0] : 'No Debit Data'}</p>
+          <p class="text-xs text-slate-600 dark:text-slate-300">${topExp ? formatMoney(topExp[1]) : '-'}</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-500/10 border border-emerald-100 dark:border-emerald-500/20">
+          <p class="text-[11px] font-semibold uppercase text-emerald-600 dark:text-emerald-400">Top Income Source</p>
+          <p class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">${topInc ? topInc[0] : 'No Credit Data'}</p>
+          <p class="text-xs text-slate-600 dark:text-slate-300">${topInc ? formatMoney(topInc[1]) : '-'}</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="p-3 rounded-xl bg-blue-50/80 dark:bg-blue-500/10 border border-blue-100 dark:border-blue-500/20">
+            <p class="text-[11px] font-semibold uppercase text-[#0066ff] dark:text-blue-400">Daily Avg Spend</p>
+            <p class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">${formatMoney(avgDailyExp)}</p>
+          </div>
+          <div class="p-3 rounded-xl bg-indigo-50/80 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/20">
+            <p class="text-[11px] font-semibold uppercase text-indigo-600 dark:text-indigo-400">Credit / Debit</p>
+            <p class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">${ratio}x</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildRowHTML(tx, withAction = false) {
+      const isCredit = tx.type === 'credit';
+      const badge = isCredit
+        ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">Credit</span>`
+        : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">Debit</span>`;
+      const amountCell = `<span class="font-bold ${isCredit ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${isCredit ? '+' : '-'}${formatMoney(tx.amount)}</span>`;
+
+      return `
+        <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+          <td class="px-5 py-3.5 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">${tx.date}</td>
+          <td class="px-5 py-3.5">
+            <div class="font-semibold text-slate-900 dark:text-white text-sm">${tx.title}</div>
+            ${tx.notes ? `<div class="text-xs text-slate-500 dark:text-slate-400 truncate max-w-xs">${tx.notes}</div>` : ''}
+          </td>
+          <td class="px-5 py-3.5 text-xs font-medium text-slate-600 dark:text-slate-300">${tx.category}</td>
+          <td class="px-5 py-3.5 text-xs text-slate-500 dark:text-slate-400">${tx.method}</td>
+          <td class="px-5 py-3.5">${badge}</td>
+          <td class="px-5 py-3.5 text-right whitespace-nowrap">${amountCell}</td>
+          ${withAction ? `<td class="px-5 py-3.5 text-center">
+            <button onclick="deleteTransaction(${tx.id})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/15 transition" title="Delete Entry">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+            </button>
+          </td>` : ''}
+        </tr>`;
+    }
+
+    function renderTables(data) {
+      const emptyHTML = `<tr><td colspan="7" class="px-5 py-10 text-center text-sm text-slate-400">No transactions match your current filter. Click <strong>+ Add Entry</strong> to record one.</td></tr>`;
+      document.getElementById('recentTableBody').innerHTML = data.length ? data.slice(0, 6).map(t => buildRowHTML(t, false)).join('') : emptyHTML;
+      document.getElementById('fullTableBody').innerHTML = data.length ? data.map(t => buildRowHTML(t, true)).join('') : emptyHTML;
+      document.getElementById('txCountLabel').textContent = `${data.length} record${data.length === 1 ? '' : 's'} found`;
+
+      // Payment Method Breakdown
+      const methods = ['Cash', 'Bank Transfer', 'JazzCash', 'EasyPaisa', 'Card', 'Cheque'];
+      const mGrid = document.getElementById('methodBreakdownGrid');
+      mGrid.innerHTML = methods.map(m => {
+        const net = data.filter(t => t.method === m).reduce((acc, t) => acc + (t.type === 'credit' ? t.amount : -t.amount), 0);
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700">
+            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">${m}</p>
+            <p class="text-sm font-bold mt-1 ${net >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}">${formatMoney(net)}</p>
+          </div>`;
+      }).join('');
+    }
+
+    // ================= CHARTS (Chart.js) =================
+    function renderCharts(data) {
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.06)';
+      const textColor = isDark ? '#cbd5e1' : '#475569';
+
+      // Group by Date for Trend Chart
+      const dateMap = {};
+      [...data].reverse().forEach(t => {
+        if (!dateMap[t.date]) dateMap[t.date] = { credit: 0, debit: 0 };
+        dateMap[t.date][t.type] += t.amount;
+      });
+      const labels = Object.keys(dateMap);
+      const creditSeries = labels.map(d => dateMap[d].credit);
+      const debitSeries = labels.map(d => dateMap[d].debit);
+
+      if (state.charts.trend) state.charts.trend.destroy();
+      state.charts.trend = new Chart(document.getElementById('dashTrendChart'), {
+        type: 'bar',
+        data: {
+          labels: labels.length ? labels : ['No Data'],
+          datasets: [
+            { label: 'Credit (In)', data: creditSeries.length ? creditSeries : [0], backgroundColor: 'rgba(16, 185, 129, 0.85)', borderRadius: 6 },
+            { label: 'Debit (Out)', data: debitSeries.length ? debitSeries : [0], backgroundColor: 'rgba(0, 102, 255, 0.85)', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: textColor, font: { family: 'Inter', size: 12 } } } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
+            y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } }
+          }
+        }
+      });
+
+      // Expense Doughnut
+      const expMap = {};
+      data.filter(t => t.type === 'debit').forEach(t => expMap[t.category] = (expMap[t.category] || 0) + t.amount);
+      if (state.charts.doughnut) state.charts.doughnut.destroy();
+      state.charts.doughnut = new Chart(document.getElementById('expenseDoughnutChart'), {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(expMap).length ? Object.keys(expMap) : ['No Expenses'],
+          datasets: [{
+            data: Object.values(expMap).length ? Object.values(expMap) : [1],
+            backgroundColor: ['#0066ff', '#4f46e5', '#06b6d4', '#f43f5e', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, font: { size: 11 } } } }
+        }
+      });
+
+      // Income Bar
+      const incMap = {};
+      data.filter(t => t.type === 'credit').forEach(t => incMap[t.category] = (incMap[t.category] || 0) + t.amount);
+      if (state.charts.incomeBar) state.charts.incomeBar.destroy();
+      state.charts.incomeBar = new Chart(document.getElementById('incomeBarChart'), {
+        type: 'bar',
+        data: {
+          labels: Object.keys(incMap).length ? Object.keys(incMap) : ['No Income'],
+          datasets: [{
+            label: `Income (${state.company.currency})`,
+            data: Object.values(incMap).length ? Object.values(incMap) : [0],
+            backgroundColor: 'rgba(16, 185, 129, 0.85)',
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: 'y',
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } },
+            y: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    function renderAll() {
+      const filtered = getFilteredTransactions();
+      renderCompanyUI();
+      renderKPIs(filtered);
+      renderInsights(filtered);
+      renderTables(filtered);
+      renderCharts(filtered);
+    }
+
+    // ================= MODAL & CRUD =================
+    function setEntryType(type) {
+      document.getElementById('entryType').value = type;
+      const bC = document.getElementById('btnTypeCredit');
+      const bD = document.getElementById('btnTypeDebit');
+      if (type === 'credit') {
+        bC.className = 'py-2 rounded-lg text-xs font-bold transition bg-emerald-600 text-white shadow-sm';
+        bD.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-300';
+      } else {
+        bD.className = 'py-2 rounded-lg text-xs font-bold transition bg-rose-600 text-white shadow-sm';
+        bC.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-300';
+      }
+      populateModalCategories();
+    }
+
+    function openEntryModal(defaultType = 'credit') {
+      document.getElementById('entryDate').value = new Date().toISOString().split('T')[0];
+      setEntryType(defaultType);
+      const modal = document.getElementById('entryModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEntryModal() {
+      const modal = document.getElementById('entryModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('entryForm').reset();
+    }
+
+    document.getElementById('entryForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const tx = {
+        id: Date.now(),
+        type: document.getElementById('entryType').value,
+        title: document.getElementById('entryTitle').value.trim(),
+        amount: parseFloat(document.getElementById('entryAmount').value),
+        date: document.getElementById('entryDate').value,
+        category: document.getElementById('entryCategory').value,
+        method: document.getElementById('entryMethod').value,
+        notes: document.getElementById('entryNotes').value.trim()
+      };
+      state.transactions.push(tx);
+      saveState();
+      closeEntryModal();
+      renderAll();
+      showToast(`${tx.type === 'credit' ? 'Credit' : 'Debit'} entry saved successfully!`);
+    });
+
+    function deleteTransaction(id) {
+      state.transactions = state.transactions.filter(t => t.id !== id);
+      saveState();
+      renderAll();
+      showToast('Transaction deleted.');
+    }
+
+    // ================= SETTINGS FORMS =================
+    document.getElementById('companyForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.company = {
+        name: document.getElementById('compName').value.trim() || 'My Company',
+        owner: document.getElementById('compOwner').value.trim(),
+        phone: document.getElementById('compPhone').value.trim(),
+        email: document.getElementById('compEmail').value.trim(),
+        taxId: document.getElementById('compTax').value.trim(),
+        address: document.getElementById('compAddress').value.trim(),
+        currency: document.getElementById('compCurrency').value
+      };
+      saveState();
+      renderAll();
+      showToast('Company details updated! Ready for branded exports.');
+    });
+
+    document.getElementById('customCatForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const type = document.getElementById('newCatType').value;
+      const name = document.getElementById('newCatName').value.trim();
+      if (!name) return;
+      if (!state.categories[type].includes(name)) {
+        state.categories[type].push(name);
+        saveState();
+        populateCategoryDropdowns();
+        document.getElementById('newCatName').value = '';
+        showToast(`Added "${name}" to ${type.toUpperCase()} categories!`);
+      } else {
+        showToast('Category already exists.');
+      }
+    });
+
+    function resetSampleData() {
+      state.transactions = getSampleTransactions();
+      saveState();
+      renderAll();
+      showToast('Sample data restored.');
+    }
+
+    function clearAllData() {
+      state.transactions = [];
+      saveState();
+      renderAll();
+      showToast('All transactions cleared.');
+    }
+
+    // ================= EXPORTS (PDF, EXCEL, CSV, JSON) =================
+    function exportPDF() {
+      const data = getFilteredTransactions();
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      const credit = data.filter(t => t.type === 'credit').reduce((a, t) => a + t.amount, 0);
+      const debit = data.filter(t => t.type === 'debit').reduce((a, t) => a + t.amount, 0);
+      const balance = credit - debit;
+
+      // Top Header Banner (Stripe Blue)
+      doc.setFillColor(10, 37, 64);
+      doc.rect(0, 0, 210, 34, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(18);
+      doc.setFont(undefined, 'bold');
+      doc.text(state.company.name, 14, 14);
+
+      doc.setFontSize(9);
+      doc.setFont(undefined, 'normal');
+      doc.text(`${state.company.address || ''}  |  ${state.company.phone || ''}  |  ${state.company.email || ''}`, 14, 21);
+      if (state.company.taxId) doc.text(`Tax / NTN: ${state.company.taxId}`, 14, 27);
+
+      doc.setFontSize(11);
+      doc.setFont(undefined, 'bold');
+      doc.text('FINANCIAL STATEMENT', 196, 14, { align: 'right' });
+      doc.setFontSize(8.5);
+      doc.setFont(undefined, 'normal');
+      doc.text(`Period: ${getPeriodLabel()}`, 196, 21, { align: 'right' });
+      doc.text(`Generated: ${new Date().toLocaleDateString()}`, 196, 27, { align: 'right' });
+
+      // Summary Boxes
+      doc.setFillColor(246, 249, 252);
+      doc.roundedRect(14, 40, 58, 18, 2, 2, 'F');
+      doc.roundedRect(76, 40, 58, 18, 2, 2, 'F');
+      doc.roundedRect(138, 40, 58, 18, 2, 2, 'F');
+
+      doc.setTextColor(100, 116, 139);
+      doc.setFontSize(8);
+      doc.text('TOTAL CREDIT (IN)', 18, 46);
+      doc.text('TOTAL DEBIT (OUT)', 80, 46);
+      doc.text('NET BALANCE', 142, 46);
+
+      doc.setFontSize(11);
+      doc.setFont(undefined, 'bold');
+      doc.setTextColor(16, 185, 129);
+      doc.text(formatMoney(credit), 18, 53);
+      doc.setTextColor(225, 29, 72);
+      doc.text(formatMoney(debit), 80, 53);
+      doc.setTextColor(0, 102, 255);
+      doc.text(formatMoney(balance), 142, 53);
+
+      // Table
+      const rows = data.map(t => [
+        t.date,
+        t.title,
+        t.category,
+        t.method,
+        t.type.toUpperCase(),
+        `${t.type === 'credit' ? '+' : '-'}${formatMoney(t.amount)}`
+      ]);
+
+      doc.autoTable({
+        startY: 64,
+        head: [['Date', 'Title', 'Category', 'Method', 'Type', 'Amount']],
+        body: rows.length ? rows : [['-', 'No transactions in selected period', '-', '-', '-', '-']],
+        theme: 'grid',
+        headStyles: { fillColor: [0, 102, 255], textColor: 255, fontSize: 8.5 },
+        bodyStyles: { fontSize: 8, textColor: [15, 23, 42] },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        didDrawPage: () => {
+          const pageH = doc.internal.pageSize.getHeight();
+          doc.setDrawColor(226, 232, 240);
+          doc.line(14, pageH - 14, 196, pageH - 14);
+          doc.setFontSize(8);
+          doc.setTextColor(100, 116, 139);
+          doc.text('Designed & Generated by Expence-Tracker-Pro', 14, pageH - 9);
+          doc.text(`${state.company.name}`, 196, pageH - 9, { align: 'right' });
+        }
+      });
+
+      const fileName = `${state.company.name.replace(/\s+/g, '_')}_Report_${new Date().toISOString().split('T')[0]}.pdf`;
+      doc.save(fileName);
+      showToast('PDF statement exported!');
+    }
+
+    function exportExcel() {
+      const data = getFilteredTransactions();
+      const credit = data.filter(t => t.type === 'credit').reduce((a, t) => a + t.amount, 0);
+      const debit = data.filter(t => t.type === 'debit').reduce((a, t) => a + t.amount, 0);
+
+      const sheetData = [
+        [state.company.name.toUpperCase()],
+        [`Address: ${state.company.address || '-'} | Phone: ${state.company.phone || '-'} | Email: ${state.company.email || '-'} | Tax/NTN: ${state.company.taxId || '-'}`],
+        [`Report Period: ${getPeriodLabel()} | Generated: ${new Date().toLocaleString()}`],
+        [],
+        ['Total Credit (In)', credit, 'Total Debit (Out)', debit, 'Net Balance', credit - debit],
+        [],
+        ['Date', 'Type', 'Title', 'Category', 'Payment Method', `Amount (${state.company.currency})`, 'Notes']
+      ];
+
+      data.forEach(t => {
+        sheetData.push([t.date, t.type.toUpperCase(), t.title, t.category, t.method, t.amount, t.notes || '']);
+      });
+
+      sheetData.push([]);
+      sheetData.push(['Designed & Generated by Expence-Tracker-Pro']);
+
+      const ws = XLSX.utils.aoa_to_sheet(sheetData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Financial Statement');
+
+      const fileName = `${state.company.name.replace(/\s+/g, '_')}_Report_${new Date().toISOString().split('T')[0]}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+      showToast('Excel (.xlsx) workbook exported!');
+    }
+
+    function exportCSV() {
+      const data = getFilteredTransactions();
+      const lines = [
+        `"${state.company.name} — Financial Statement"`,
+        `"Period: ${getPeriodLabel()} | Generated: ${new Date().toLocaleDateString()}"`,
+        '',
+        'Date,Type,Title,Category,Method,Amount,Notes'
+      ];
+      data.forEach(t => {
+        lines.push(`${t.date},${t.type.toUpperCase()},"${t.title.replace(/"/g, '""')}","${t.category}","${t.method}",${t.amount},"${(t.notes || '').replace(/"/g, '""')}"`);
+      });
+      lines.push('', '"Designed & Generated by Expence-Tracker-Pro"');
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${state.company.name.replace(/\s+/g, '_')}_Report.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV exported!');
+    }
+
+    function exportJSON() {
+      const payload = {
+        designedBy: 'Expence-Tracker-Pro',
+        generatedAt: new Date().toISOString(),
+        company: state.company,
+        period: getPeriodLabel(),
+        transactions: getFilteredTransactions()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${state.company.name.replace(/\s+/g, '_')}_Backup.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON backup downloaded!');
+    }
+
+    function exportMulti() {
+      exportPDF();
+      setTimeout(() => exportExcel(), 400);
+      showToast('Multi-Format Pack (PDF + Excel) downloaded!');
+    }
+
+    // ================= BOOTSTRAP =================
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('footerYear').textContent = new Date().getFullYear();
+      loadState();
+      populateCategoryDropdowns();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
